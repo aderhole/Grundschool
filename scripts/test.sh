@@ -10,9 +10,11 @@ for p in pathlib.Path("package/usr").rglob("*"):
         ast.parse(p.read_text(),filename=str(p))
 ET.parse("package/usr/share/grundschule-2ab/xfce4-panel.xml")
 PY
-for script in install.sh server/install-identity.sh package/usr/sbin/grundschule-2ab-enroll package/usr/sbin/grundschule-2ab-classroom package/usr/sbin/grundschule-2ab-teacherctl; do
+for script in install.sh server/install-identity.sh package/DEBIAN/postinst package/usr/sbin/grundschule-2ab-enroll package/usr/sbin/grundschule-2ab-classroom package/usr/sbin/grundschule-2ab-teacherctl; do
     sh -n "$script"
 done
+test -s package/usr/share/icons/hicolor/scalable/apps/grundschule-2ab.svg
+grep -q 'Icon=grundschule-2ab' package/usr/share/applications/grundschule-2ab-lernplatz.desktop
 python3 - <<'PY'
 import importlib.util
 from pathlib import Path

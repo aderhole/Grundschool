@@ -98,7 +98,7 @@ def apply():
     except BaseException:
         restore()
         raise
-    print("GrundSchule-2AB 0.3.0 installiert. Jetzt in Xfce anmelden.")
+    print("GrundSchule-2AB 0.3.1 installiert. Jetzt in Xfce anmelden.")
     print("Sicherung:",backup)
 if len(sys.argv)!=2 or sys.argv[1] not in ("apply","restore","status"):die("Verwendung: grundschule-2ab-profile apply|restore|status")
 if os.getuid()==0:die("Bitte als normaler Zielbenutzer ausführen, nicht als root.")

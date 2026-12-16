@@ -3,6 +3,6 @@ Type=Application
 Name=Mein Lernplatz
 Comment=GrundSchule-2AB Lernanwendungen
 Exec=grundschule-2ab-lernplatz
-Icon=applications-education
+Icon=grundschule-2ab
 Terminal=false
 Categories=Education;

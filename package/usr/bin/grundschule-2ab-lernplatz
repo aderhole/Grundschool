@@ -18,6 +18,7 @@ APPS=[
     ("Meine Dateien","folder",["thunar",os.path.expanduser("~")]),
     ("Musik und Videos","multimedia-player",["vlc"]),
 ]
+FALLBACK_ICON="/usr/share/icons/hicolor/scalable/apps/grundschule-2ab.svg"
 CSS=b"""
 window {background: #e5f3ef;}
 label {color:#17354b;}
@@ -58,7 +59,11 @@ def main():
     for title,icon,argv in entries:
         button=Gtk.Button();button.get_style_context().add_class("tile")
         box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8)
-        image=Gtk.Image.new_from_icon_name(icon,Gtk.IconSize.DIALOG);box.pack_start(image,False,False,0)
+        theme=Gtk.IconTheme.get_default()
+        image=(Gtk.Image.new_from_icon_name(icon,Gtk.IconSize.DIALOG)
+               if theme and theme.has_icon(icon)
+               else Gtk.Image.new_from_file(FALLBACK_ICON))
+        image.set_pixel_size(48);box.pack_start(image,False,False,0)
         label=Gtk.Label(label=title);label.set_line_wrap(True);box.pack_start(label,False,False,0)
         button.add(box);button.set_sensitive(shutil.which(argv[0]) is not None);button.connect("clicked",launch,argv);flow.add(button)
     win.show_all();Gtk.main()

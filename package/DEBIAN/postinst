@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+
+if [ -f /var/lib/grundschule-2ab-branding/boot/ready ]; then
+  if ! grundschule-2ab-branding refresh-boot; then
+    echo "Hinweis: Vorhandenes Bootdesign konnte nicht automatisch aktualisiert werden." >&2
+  fi
+elif [ -f /boot/grub/grub.cfg ]; then
+  if ! grundschule-2ab-branding apply-boot; then
+    echo "Hinweis: Bootdesign wurde nicht automatisch aktiviert. Manuell prüfen: grundschule-2ab-branding apply-boot" >&2
+  fi
+else
+  echo "Hinweis: Keine unterstützte GRUB-Konfiguration gefunden; Bootdesign bleibt unverändert." >&2
+fi
+
+exit 0

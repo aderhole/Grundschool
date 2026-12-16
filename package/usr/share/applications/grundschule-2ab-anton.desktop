@@ -3,6 +3,6 @@ Type=Application
 Name=ANTON
 Comment=ANTON Lernplattform im Browser öffnen
 Exec=firefox-esr https://anton.app/de/
-Icon=applications-education
+Icon=grundschule-2ab
 Terminal=false
 Categories=Education;

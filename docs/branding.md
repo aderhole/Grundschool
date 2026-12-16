@@ -3,6 +3,8 @@ Originaler Eulen-Maskottchen-Entwurf mit Buch. Login nutzt den echten LightDM GT
 Boot den Debian Plymouth two-step Spinner (einschließlich der vorhandenen Passwortdialoge).
 Das Paket aktiviert nichts automatisch. Vorschaubilder sind Entwürfe, keine echten Screenshots.
 Für Debian 13 mit LightDM GTK Greeter, GRUB und initramfs-tools vorgesehen.
+Das Paket aktiviert das Bootdesign automatisch. GRUB bleibt im Normalstart verborgen;
+Esc blendet das Menü während des kurzen Zeitfensters für Wartungsfälle ein.
 
 Als root in dem Ordner, in dem das DEB heruntergeladen wurde:
   apt update

@@ -19,7 +19,8 @@ with tempfile.TemporaryDirectory() as d:
         calls.append(args)
         return 'spinner\n' if capture else ''
     with patch.object(m,'run',mock_run):
-        m.boot_apply();assert (m.THEME/'lock.png').exists();assert (m.THEME/'watermark.png').exists();assert 'splash' in m.GRUB.read_text()
+        m.boot_apply();assert (m.THEME/'lock.png').exists();assert (m.THEME/'watermark.png').exists();assert 'quiet splash' in m.GRUB.read_text();assert 'GRUB_TIMEOUT_STYLE=hidden' in m.GRUB.read_text()
+        m.boot_refresh();assert 'GRUB_TIMEOUT=1' in m.GRUB.read_text()
         m.boot_restore();assert not m.THEME.exists() and not m.GRUB.exists()
         assert ('plymouth-set-default-theme','-R','grundschule-2ab') in calls
         assert ('plymouth-set-default-theme','-R','spinner') in calls

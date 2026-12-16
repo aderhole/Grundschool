@@ -1,5 +1,5 @@
 Package: grundschule-2ab
-Version: 0.3.0
+Version: 0.3.1
 Section: education
 Priority: optional
 Architecture: all
@@ -11,5 +11,5 @@ Suggests: veyon-master, veyon-service, ktouch, tuxmath, tuxtype
 Description: GrundSchule-2AB complete school desktop pilot
  German-oriented child-friendly Debian 13 Xfce desktop, native learning
  launcher, ANTON browser shortcut, office and learning applications,
- Plymouth and LightDM branding, explicit reversible activation.
+ Plymouth and LightDM branding with reversible activation.
  Classroom and identity services require separate provisioning.

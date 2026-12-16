@@ -11,6 +11,12 @@ GRUB_CONFIG = Path('/boot/grub/grub.cfg')
 THEME = Path('/usr/share/plymouth/themes/grundschule-2ab')
 STOCK = Path('/usr/share/plymouth/themes/spinner')
 LOGIN_IMAGE = '/usr/share/backgrounds/grundschule-2ab-login.jpg'
+GRUB_SETTINGS = '''# GrundSchule-2AB: ruhiger Start; Esc blendet das GRUB-Menü bei Bedarf ein.
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_TIMEOUT=1
+GRUB_RECORDFAIL_TIMEOUT=3
+GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT quiet splash loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0"
+'''
 
 def stop(text):
     raise SystemExit(text)
@@ -78,13 +84,24 @@ def boot_apply():
         (THEME/'spinner.plymouth').unlink(missing_ok=True)
         for f in ('watermark.png','grundschule-2ab.plymouth'):
             shutil.copy2(ASSETS/f,THEME/f)
-        write_atomic(GRUB,'# GrundSchule-2AB: add splash without replacing existing kernel options\nGRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT splash"\n')
+        write_atomic(GRUB,GRUB_SETTINGS)
         run('plymouth-set-default-theme','-R','grundschule-2ab')
         run('update-grub')
     except BaseException:
         print('Aktivierung fehlgeschlagen. Sicherung bleibt erhalten; restore-boot ausführen, bevor neu gestartet wird.',file=sys.stderr)
         raise
     print('Boot-Design aktiviert. Bitte erst nach erfolgreicher Prüfung neu starten.')
+def boot_refresh():
+    b=ROOT/'boot'
+    if not (b/'ready').is_file():stop('Keine verwaltete Boot-Sicherung; apply-boot verwenden.')
+    if not THEME.is_dir() or THEME.is_symlink():stop('Verwaltetes Plymouth-Theme fehlt oder ist ein Symlink.')
+    if GRUB.is_symlink():stop('GRUB-Drop-in ist ein Symlink; manueller Eingriff erforderlich.')
+    for f in ('watermark.png','grundschule-2ab.plymouth'):
+        shutil.copy2(ASSETS/f,THEME/f)
+    write_atomic(GRUB,GRUB_SETTINGS)
+    run('plymouth-set-default-theme','-R','grundschule-2ab')
+    run('update-grub')
+    print('Boot-Design und GRUB-Einstellungen aktualisiert.')
 def boot_restore():
     b=ROOT/'boot'
     if not (b/'ready').is_file():stop('Keine vollständige Boot-Sicherung.')
@@ -99,7 +116,7 @@ def boot_restore():
     print('Vorheriges Boot-Theme und GRUB-Konfiguration wiederhergestellt.')
 def main():
     if os.getuid()!=0:stop('Als root starten.')
-    commands={'apply-login':login_apply,'restore-login':login_restore,'apply-boot':boot_apply,'restore-boot':boot_restore}
-    if len(sys.argv)!=2 or sys.argv[1] not in commands:stop('grundschule-2ab-branding apply-login|restore-login|apply-boot|restore-boot')
+    commands={'apply-login':login_apply,'restore-login':login_restore,'apply-boot':boot_apply,'refresh-boot':boot_refresh,'restore-boot':boot_restore}
+    if len(sys.argv)!=2 or sys.argv[1] not in commands:stop('grundschule-2ab-branding apply-login|restore-login|apply-boot|refresh-boot|restore-boot')
     commands[sys.argv[1]]()
 if __name__=='__main__':main()
