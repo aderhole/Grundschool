@@ -1,0 +1,11 @@
+[Unit]
+Description=GrundSchule-2AB automatisch aktualisieren
+Documentation=https://apt.2ab.it/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=DEBIAN_FRONTEND=noninteractive
+ExecStart=/usr/bin/apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 update
+ExecStart=/usr/bin/apt-get -o DPkg::Lock::Timeout=300 --assume-yes --only-upgrade install grundschule-2ab

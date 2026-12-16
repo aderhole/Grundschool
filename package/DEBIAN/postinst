@@ -5,6 +5,11 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 
+if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+  systemctl daemon-reload || true
+  systemctl enable --now grundschule-2ab-update.timer || true
+fi
+
 if [ -f /var/lib/grundschule-2ab-branding/boot/ready ]; then
   if ! grundschule-2ab-branding refresh-boot; then
     echo "Hinweis: Vorhandenes Bootdesign konnte nicht automatisch aktualisiert werden." >&2

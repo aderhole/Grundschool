@@ -1,6 +1,6 @@
 # GrundSchule-2AB
 
-Linux-basierter Lernarbeitsplatz für Grundschulen. Entwicklungsstand 0.3.1 (Alpha).
+Linux-basierter Lernarbeitsplatz für Grundschulen. Entwicklungsstand 0.3.2 (Alpha).
 Debian 13 Trixie / Xfce 4.20; keine Produktivfreigabe.
 
 ## Gesamtinstallation
@@ -10,8 +10,8 @@ herunter. Prüfe im Downloadverzeichnis:
 
     sha256sum -c SHA256SUMS
     sudo apt update
-    sudo apt -s install ./grundschule-2ab_0.3.1_all.deb
-    sudo apt install ./grundschule-2ab_0.3.1_all.deb
+    sudo apt -s install ./grundschule-2ab_0.3.2_all.deb
+    sudo apt install ./grundschule-2ab_0.3.2_all.deb
 
 Das Debian-Paket enthält den gesamten aktuellen eigenen Client-Code und zieht
 LibreOffice, Firefox ESR, Atril, GCompris, Tux Paint, VLC sowie die Desktop- und
@@ -22,7 +22,7 @@ Der ANTON-Einstieg öffnet die echte Webanwendung; kein eigenes ANTON-SSO.
 #Alternativ der gemeinsame Installer (Debian 13, Download von Paket, Installer
 und SHA256SUMS aus demselben Release):
     sha256sum -c SHA256SUMS
-    sudo sh ./install.sh --package ./grundschule-2ab_0.3.1_all.deb --checksums ./SHA256SUMS --user eaderhold --domain-defaults --classroom
+    sudo sh ./install.sh --package ./grundschule-2ab_0.3.2_all.deb --checksums ./SHA256SUMS --user eaderhold --domain-defaults --classroom
 Die Klassenraumkomponente bleibt deaktiviert, bis die Zugriffsregeln geprüft sind.
 Für die optionale Boot-Aktivierung siehe unten.
 
@@ -95,7 +95,7 @@ Auf Debian oder Ubuntu mit Git, Python 3 und dpkg-deb:
 
 Das Ergebnis liegt in dist/. Tests verwenden temporäre Konfigurationen; die
 Boot-Kommandos sind im Test gemockt. Die GitHub-Actions-Pipeline baut und prüft
-bei Pushes bzw. Pull Requests. Ein passender Tag (z.B. v0.3.1) löst zusätzlich
+bei Pushes bzw. Pull Requests. Ein passender Tag (z.B. v0.3.2) löst zusätzlich
 einen GitHub-Prerelease mit Paket, Installer, Serverwerkzeugen und SHA256SUMS aus. Versionsnummer in VERSION
 und package/DEBIAN/control gemeinsam fortschreiben.
 
