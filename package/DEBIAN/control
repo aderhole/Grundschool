@@ -1,0 +1,15 @@
+Package: grundschule-2ab
+Version: 0.3.0
+Section: education
+Priority: optional
+Architecture: all
+Maintainer: GrundSchule-2AB Projekt
+Conflicts: grundschule-2ab-desktop, grundschule-2ab-branding
+Replaces: grundschule-2ab-desktop, grundschule-2ab-branding
+Depends: python3, python3-gi, gir1.2-gtk-3.0, xfce4-panel, xfce4-session, xfdesktop4, xfce4-settings, xfce4-appfinder, xfce4-whiskermenu-plugin, xfce4-pulseaudio-plugin, xfce4-power-manager-plugins, network-manager-gnome, thunar, firefox-esr, mousepad, adwaita-icon-theme, fonts-dejavu-core, procps, xfconf, lightdm, lightdm-gtk-greeter, plymouth, plymouth-themes, grub-common, initramfs-tools, libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-l10n-de, atril, gcompris-qt, tuxpaint, vlc, freeipa-client, sssd, sudo, cups, ca-certificates
+Suggests: veyon-master, veyon-service, ktouch, tuxmath, tuxtype
+Description: GrundSchule-2AB complete school desktop pilot
+ German-oriented child-friendly Debian 13 Xfce desktop, native learning
+ launcher, ANTON browser shortcut, office and learning applications,
+ Plymouth and LightDM branding, explicit reversible activation.
+ Classroom and identity services require separate provisioning.

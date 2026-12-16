@@ -1,0 +1,105 @@
+#!/usr/bin/python3
+import configparser, os, re, shutil, subprocess, sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+ROOT = Path('/var/lib/grundschule-2ab-branding')
+ASSETS = Path('/usr/share/grundschule-2ab-branding')
+GREETER = Path('/etc/lightdm/lightdm-gtk-greeter.conf')
+GRUB = Path('/etc/default/grub.d/91-grundschule-2ab-branding.cfg')
+GRUB_CONFIG = Path('/boot/grub/grub.cfg')
+THEME = Path('/usr/share/plymouth/themes/grundschule-2ab')
+STOCK = Path('/usr/share/plymouth/themes/spinner')
+LOGIN_IMAGE = '/usr/share/backgrounds/grundschule-2ab-login.jpg'
+
+def stop(text):
+    raise SystemExit(text)
+def run(*args, capture=False):
+    return subprocess.run(args,check=True,text=True,capture_output=capture).stdout
+def backup_dir(name):
+    directory=ROOT/name
+    ROOT.mkdir(mode=0o700,parents=True,exist_ok=True)
+    if directory.exists():stop('Sicherung bereits vorhanden. Zuerst restore-'+name+' ausführen.')
+    directory.mkdir(mode=0o700)
+    return directory
+def write_atomic(path,data,mode=0o644):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent,delete=False) as t:
+        temp=Path(t.name);t.write(data.encode())
+    try:
+        temp.chmod(mode);temp.replace(path)
+    finally:
+        if temp.exists():temp.unlink()
+def login_apply():
+    if GREETER.is_symlink():stop('Greeter-Konfiguration ist ein Symlink; manueller Eingriff erforderlich.')
+    if not Path(LOGIN_IMAGE).is_file():stop('Hintergrund fehlt.')
+    parser=configparser.ConfigParser(interpolation=None)
+    parser.optionxform=str
+    existed=GREETER.exists()
+    if existed:
+        with GREETER.open() as f:parser.read_file(f)
+    if not parser.has_section('greeter'):parser.add_section('greeter')
+    for key,value in {
+        'background':LOGIN_IMAGE,'user-background':'false','theme-name':'Adwaita',
+        'icon-theme-name':'Adwaita','font-name':'DejaVu Sans 14',
+        'position':'75% 50%','clock-format':'%H:%M',
+    }.items():parser.set('greeter',key,value)
+    import io
+    out=io.StringIO();parser.write(out,space_around_delimiters=False)
+    b=backup_dir('login')
+    try:
+        if existed:shutil.copy2(GREETER,b/'original.conf')
+        (b/'ready').touch()
+        write_atomic(GREETER,out.getvalue(),(GREETER.stat().st_mode & 0o777) if existed else 0o644)
+    except BaseException:
+        if (b/'ready').exists():login_restore()
+        else:shutil.rmtree(b)
+        raise
+    print('Login-Design aktiviert. Keine laufende Sitzung wurde beendet.')
+def login_restore():
+    b=ROOT/'login'
+    if not (b/'ready').is_file():stop('Keine vollständige Login-Sicherung.')
+    if (b/'original.conf').is_file():shutil.copy2(b/'original.conf',GREETER)
+    else:GREETER.unlink(missing_ok=True)
+    shutil.rmtree(b)
+    print('Login-Konfiguration wiederhergestellt.')
+def boot_apply():
+    if THEME.exists() or THEME.is_symlink() or GRUB.exists() or GRUB.is_symlink():stop('Theme-/GRUB-Pfad existiert bereits; keine Überschreibung.')
+    if not (STOCK/'spinner.plymouth').exists():stop('Debian-Spinner-Theme fehlt.')
+    if not GRUB_CONFIG.exists():stop('GRUB-Konfiguration nicht gefunden; kein Eingriff.')
+    old=run('plymouth-set-default-theme',capture=True).strip()
+    if not re.fullmatch(r'[A-Za-z0-9_.-]+',old) or old=='grundschule-2ab':stop('Bisheriges Plymouth-Theme nicht eindeutig ermittelt.')
+    b=backup_dir('boot')
+    (b/'old-theme').write_text(old+'\n')
+    (b/'ready').touch()
+    try:
+        shutil.copytree(STOCK,THEME,symlinks=False)
+        (THEME/'background-tile.png').unlink(missing_ok=True)
+        (THEME/'spinner.plymouth').unlink(missing_ok=True)
+        for f in ('watermark.png','grundschule-2ab.plymouth'):
+            shutil.copy2(ASSETS/f,THEME/f)
+        write_atomic(GRUB,'# GrundSchule-2AB: add splash without replacing existing kernel options\nGRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT splash"\n')
+        run('plymouth-set-default-theme','-R','grundschule-2ab')
+        run('update-grub')
+    except BaseException:
+        print('Aktivierung fehlgeschlagen. Sicherung bleibt erhalten; restore-boot ausführen, bevor neu gestartet wird.',file=sys.stderr)
+        raise
+    print('Boot-Design aktiviert. Bitte erst nach erfolgreicher Prüfung neu starten.')
+def boot_restore():
+    b=ROOT/'boot'
+    if not (b/'ready').is_file():stop('Keine vollständige Boot-Sicherung.')
+    old=(b/'old-theme').read_text().strip()
+    if not re.fullmatch(r'[A-Za-z0-9_.-]+',old) or old=='grundschule-2ab':stop('Gesicherter Theme-Name ungültig.')
+    # Select previous theme while custom assets still exist, rebuild initrd before cleanup.
+    run('plymouth-set-default-theme','-R',old)
+    GRUB.unlink(missing_ok=True)
+    run('update-grub')
+    if THEME.is_dir():shutil.rmtree(THEME)
+    shutil.rmtree(b)
+    print('Vorheriges Boot-Theme und GRUB-Konfiguration wiederhergestellt.')
+def main():
+    if os.getuid()!=0:stop('Als root starten.')
+    commands={'apply-login':login_apply,'restore-login':login_restore,'apply-boot':boot_apply,'restore-boot':boot_restore}
+    if len(sys.argv)!=2 or sys.argv[1] not in commands:stop('grundschule-2ab-branding apply-login|restore-login|apply-boot|restore-boot')
+    commands[sys.argv[1]]()
+if __name__=='__main__':main()

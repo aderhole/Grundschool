@@ -1,0 +1,15 @@
+#!/bin/sh
+# Use a dedicated school realm and an interactive enrollment principal.
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "Als root ausführen."; exit 1; }
+[ "$#" -eq 4 ] || { echo "Verwendung: $0 DNS-DOMAIN REALM IPA-SERVER ENROLLMENT-BENUTZER"; exit 2; }
+domain=$1; realm=$2; server=$3; principal=$4
+for val in "$domain" "$realm" "$server" "$principal"; do
+  case "$val" in ""|-*|*[!a-zA-Z0-9._@-]*) echo "Ungültiger Parameter"; exit 2;; esac
+done
+case "$(hostname -f)" in *."$domain") ;; *) echo "FQDN muss zur Schul-Domain passen."; exit 2;; esac
+[ ! -s /etc/ipa/default.conf ] || { echo "Bestehende IPA-Konfiguration vorhanden; keine automatische Änderung."; exit 1; }
+# The upstream installer prompts for credentials; never pass a password on the command line.
+ipa-client-install --domain="$domain" --realm="$realm" --server="$server" --principal="$principal" --mkhomedir
+echo "Enrollment abgeschlossen; Gruppen und HBAC/Sudo-Richtlinien am IPA-Server überprüfen."
+echo "Offline-Login und Entzug von Berechtigungen müssen im Pilotbetrieb getestet werden."

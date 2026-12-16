@@ -1,0 +1,33 @@
+#!/bin/sh
+# Stage Veyon without starting a remote desktop service until policy is reviewed.
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "Als root ausführen."; exit 1; }
+[ "$#" -ge 1 ] || exit 2
+case "$1" in
+  stage)
+    [ "$#" -eq 1 ] || exit 2
+    systemctl mask --now veyon.service
+    apt-get install veyon-service veyon-master
+    echo "Veyon installiert; Dienst bleibt maskiert. Konfiguration und Zugriffsregeln müssen geprüft werden."
+    ;;
+  import)
+    [ "$#" -eq 2 ] || exit 2
+    [ -f "$2" ] || exit 2
+    systemctl mask --now veyon.service
+    umask 077
+    dir=$(mktemp -d /var/tmp/grundschule-2ab-veyon.XXXXXXXX)
+    veyon-cli config export "$dir/original.json"
+    veyon-cli config import "$2"
+    echo "Importiert; Sicherung: $dir/original.json. Dienst bleibt maskiert."
+    ;;
+  enable)
+    [ "$#" -eq 2 ] && [ "$2" = "--access-policy-verified" ] || { echo "Erst Zugriff, Zustimmung, Klassenbegrenzung und Firewall prüfen."; exit 2; }
+    systemctl unmask veyon.service
+    systemctl enable --now veyon.service
+    ;;
+  disable)
+    [ "$#" -eq 1 ] || exit 2
+    systemctl mask --now veyon.service
+    ;;
+  *) echo "Verwendung: $0 stage|import DATEI|enable --access-policy-verified|disable"; exit 2 ;;
+esac

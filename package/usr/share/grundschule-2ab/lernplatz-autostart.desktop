@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mein Lernplatz
+Exec=/usr/bin/grundschule-2ab-lernplatz
+OnlyShowIn=XFCE;
+Terminal=false
+StartupNotify=true

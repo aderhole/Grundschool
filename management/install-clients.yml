@@ -1,0 +1,26 @@
+---
+- name: Deploy GrundSchule-2AB package to enrolled Debian clients
+  hosts: school_clients
+  become: true
+  gather_facts: true
+  vars:
+    package_file: "{{ playbook_dir }}/../grundschule-2ab_0.3.0_all.deb"
+  tasks:
+    - name: Require Debian 13
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == 'Debian'
+          - ansible_distribution_major_version == '13'
+    - name: Copy locally built package
+      ansible.builtin.copy:
+        src: "{{ package_file }}"
+        dest: /var/tmp/grundschule-2ab.deb
+        mode: '0644'
+    - name: Install package and dependencies
+      ansible.builtin.apt:
+        deb: /var/tmp/grundschule-2ab.deb
+        update_cache: true
+    - name: Remove temporary package
+      ansible.builtin.file:
+        path: /var/tmp/grundschule-2ab.deb
+        state: absent

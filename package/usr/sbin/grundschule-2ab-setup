@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "Als root ausführen."; exit 1; }
+usage() { echo "grundschule-2ab-setup --user BENUTZER [--with-boot]"; exit 2; }
+[ "$#" -ge 2 ] || usage
+[ "$1" = "--user" ] || usage
+user=$2; shift 2
+boot=false
+if [ "$#" -eq 1 ] && [ "$1" = "--with-boot" ]; then boot=true; shift; fi
+[ "$#" -eq 0 ] || usage
+entry=$(getent passwd "$user") || { echo "Konto nicht gefunden."; exit 1; }
+uid=$(printf '%s\n' "$entry" | cut -d: -f3)
+[ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || { echo "Normales Benutzerkonto erforderlich."; exit 1; }
+# The target user's session must be logged out; profile command checks this.
+runuser -u "$user" -- grundschule-2ab-profile apply
+grundschule-2ab-branding apply-login
+if "$boot"; then grundschule-2ab-branding apply-boot; fi
+echo "Einrichtung beendet. Jetzt regulär abmelden und als $user anmelden."
+echo "Falls Bootbranding aktiviert ist: erst nach erfolgreicher Prüfung neu starten."

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Root-owned, fixed commands only. Sudo rules must be granted by school IdM.
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo und persönlichem Lehrerkonto ausführen."; exit 1; }
+[ "$#" -eq 1 ] || exit 2
+case "$1" in
+  printer-status) exec /usr/bin/systemctl --no-pager status cups.service ;;
+  printer-restart) exec /usr/bin/systemctl restart cups.service ;;
+  *) echo "Nicht freigegebene Aktion."; exit 2 ;;
+esac

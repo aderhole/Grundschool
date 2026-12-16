@@ -1,0 +1,46 @@
+[Plymouth Theme]
+Name=GrundSchule-2AB
+Description=Kindgerechter Schulstart
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/grundschule-2ab
+Font=DejaVu Sans 12
+TitleFont=DejaVu Sans 24
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.5
+HorizontalAlignment=.5
+VerticalAlignment=.70
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.40
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x17354b
+BackgroundEndColor=0x17354b
+ProgressBarBackgroundColor=0x426b78
+ProgressBarForegroundColor=0xffd06a
+MessageBelowAnimation=true
+
+[boot-up]
+UseFirmwareBackground=false
+
+[shutdown]
+UseFirmwareBackground=false
+
+[reboot]
+UseFirmwareBackground=false
+
+[updates]
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+SuppressMessages=false
+
+[system-upgrade]
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+SuppressMessages=false
+
+[firmware-upgrade]
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+SuppressMessages=false

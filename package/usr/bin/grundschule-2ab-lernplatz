@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+import os, shutil, subprocess, sys
+sys.path.insert(0,"/usr/lib/grundschule-2ab")
+from site_config import load, valid_room, authorized
+import gi
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk, Gdk, Pango
+
+APPS=[
+    ("Schreiben","accessories-text-editor",["libreoffice","--writer"]),
+    ("Rechnen","x-office-spreadsheet",["libreoffice","--calc"]),
+    ("Präsentieren","x-office-presentation",["libreoffice","--impress"]),
+    ("ANTON","applications-education",["firefox-esr","https://anton.app/de/"]),
+    ("Internet","web-browser",["firefox-esr"]),
+    ("PDF lesen","application-pdf",["atril"]),
+    ("Lernspiele","applications-games",["/usr/games/gcompris-qt"]),
+    ("Malen","applications-graphics",["tuxpaint"]),
+    ("Meine Dateien","folder",["thunar",os.path.expanduser("~")]),
+    ("Musik und Videos","multimedia-player",["vlc"]),
+]
+CSS=b"""
+window {background: #e5f3ef;}
+label {color:#17354b;}
+.title {font-size:30px;font-weight:bold;}
+.subtitle {font-size:16px;}
+.tile {background-image:none;background-color:#fff8e9;border:1px solid #bddcd6;border-radius:16px; padding:16px;}
+.tile:hover,.tile:focus {background-color:#c3e6df;border-color:#0f807e;}
+.tile label {font-size:18px;font-weight:bold;}
+"""
+def main():
+    if os.getuid()==0:
+        raise SystemExit("Bitte mit einem normalen Konto anmelden.")
+    provider=Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    win=Gtk.Window(title="GrundSchule-2AB – Mein Lernplatz")
+    win.set_default_size(900,600);win.connect("destroy",Gtk.main_quit)
+    scroller=Gtk.ScrolledWindow();win.add(scroller)
+    outer=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16,margin=24);scroller.add(outer)
+    title=Gtk.Label(label="Mein Lernplatz");title.get_style_context().add_class("title");outer.pack_start(title,False,False,0)
+    sub=Gtk.Label(label="Was möchtest du heute machen?");sub.get_style_context().add_class("subtitle");outer.pack_start(sub,False,False,0)
+    flow=Gtk.FlowBox();flow.set_selection_mode(Gtk.SelectionMode.NONE);flow.set_min_children_per_line(2);flow.set_max_children_per_line(4);flow.set_homogeneous(True);flow.set_row_spacing(12);flow.set_column_spacing(12)
+    outer.pack_start(flow,True,True,0)
+    def launch(button,argv):
+        try:subprocess.Popen(argv,start_new_session=True)
+        except OSError as exc:
+            dialog=Gtk.MessageDialog(transient_for=win,modal=True,message_type=Gtk.MessageType.ERROR,buttons=Gtk.ButtonsType.OK,text="Die Anwendung konnte nicht gestartet werden.")
+            dialog.format_secondary_text(str(exc));dialog.run();dialog.destroy()
+    config=load()
+    entries=APPS.copy()
+    room=config.get("classroom_url")
+    if valid_room(room):
+        entries.append(("Bildschirm teilen","video-display",["firefox-esr",room]))
+    if authorized(config):
+        if config.get("veyon_enabled") is True:
+            entries.append(("Klassenraum","applications-education",["veyon-master"]))
+        entries.append(("Drucker neu starten","printer",["xfce4-terminal","--execute","sudo","/usr/sbin/grundschule-2ab-teacherctl","printer-restart"]))
+    for title,icon,argv in entries:
+        button=Gtk.Button();button.get_style_context().add_class("tile")
+        box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8)
+        image=Gtk.Image.new_from_icon_name(icon,Gtk.IconSize.DIALOG);box.pack_start(image,False,False,0)
+        label=Gtk.Label(label=title);label.set_line_wrap(True);box.pack_start(label,False,False,0)
+        button.add(box);button.set_sensitive(shutil.which(argv[0]) is not None);button.connect("clicked",launch,argv);flow.add(button)
+    win.show_all();Gtk.main()
+if __name__=="__main__":main()

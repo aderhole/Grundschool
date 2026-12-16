@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+[ "$(id -u)" -ne 0 ] || exit 1
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+asset=/usr/share/grundschule-2ab/wallpaper.jpg
+# xfdesktop creates monitor-specific settings; give it time to start.
+i=0
+while [ "$i" -lt 20 ]; do
+  keys=$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '^/backdrop/screen[^/]+/monitor[^/]+/workspace[0-9]+/last-image$' || true)
+  if [ -n "$keys" ]; then
+    printf '%s\n' "$keys" | while IFS= read -r key; do
+      xfconf-query -c xfce4-desktop -p "$key" -s "$asset"
+    done
+    rm -f -- "$cfg/autostart/grundschule-2ab-first-login.desktop"
+    exit 0
+  fi
+  i=$((i+1))
+  sleep 1
+done
+# Keep the autostart entry for a later attempt; user may set wallpaper manually.
+exit 1

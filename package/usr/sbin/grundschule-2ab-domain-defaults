@@ -1,0 +1,47 @@
+#!/usr/bin/python3
+"""Configure /etc/skel for new school accounts explicitly; preserve rollback."""
+import os,shutil,sys,json
+from pathlib import Path
+ASSET=Path('/usr/share/grundschule-2ab')
+SKEL=Path('/etc/skel')
+STATE=Path('/var/lib/grundschule-2ab-domain-defaults')
+FILES={
+'.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml':'xfce4-panel.xml',
+'.config/xfce4/panel/whiskermenu-1.rc':'whiskermenu-1.rc',
+'.config/autostart/grundschule-2ab-first-login.desktop':'first-login.desktop',
+'.config/autostart/grundschule-2ab-lernplatz.desktop':'lernplatz-autostart.desktop'
+}
+def apply():
+    if STATE.exists():raise SystemExit("Bestehende Sicherung; zuerst restore.")
+    for name in FILES:
+        path=SKEL/name
+        if path.is_symlink() or any(x.is_symlink() for x in path.parents):raise SystemExit("Symlink im Zielpfad.")
+        if path.exists() and not path.is_file():raise SystemExit("Unerwartetes Ziel: "+str(path))
+    STATE.mkdir(mode=0o700,parents=True)
+    present=[]
+    try:
+        for name in FILES:
+            p=SKEL/name
+            if p.exists():
+                dest=STATE/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,dest);present.append(name)
+        (STATE/'manifest.json').write_text(json.dumps(present))
+        for name,src in FILES.items():
+            dest=SKEL/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ASSET/src,dest);dest.chmod(0o644)
+    except BaseException:
+        if (STATE/'manifest.json').exists():restore()
+        else:shutil.rmtree(STATE)
+        raise
+    print("Standardprofil für zukünftig angelegte Home-Verzeichnisse aktiviert.")
+def restore():
+    manifest=STATE/'manifest.json'
+    if not manifest.is_file():raise SystemExit("Keine vollständige Sicherung.")
+    present=json.loads(manifest.read_text())
+    for name in FILES:
+        p=SKEL/name
+        if name in present:shutil.copy2(STATE/name,p)
+        else:p.unlink(missing_ok=True)
+    shutil.rmtree(STATE)
+    print("Standardprofil wiederhergestellt; bestehende Home-Verzeichnisse bleiben unverändert.")
+if __name__=='__main__':
+    if os.getuid()!=0 or len(sys.argv)!=2 or sys.argv[1] not in ('apply','restore'):raise SystemExit("root: grundschule-2ab-domain-defaults apply|restore")
+    (apply if sys.argv[1]=='apply' else restore)()

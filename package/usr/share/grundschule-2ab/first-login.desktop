@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=GrundSchule-2AB Desktop initialisieren
+Exec=/usr/bin/grundschule-2ab-wallpaper
+OnlyShowIn=XFCE;
+Terminal=false
+StartupNotify=false

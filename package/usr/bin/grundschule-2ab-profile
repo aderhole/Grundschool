@@ -1,0 +1,109 @@
+#!/usr/bin/python3
+"""Offline, non-root pilot profile installer. No system policy changes."""
+import json, os, shutil, subprocess, sys
+from pathlib import Path
+from datetime import datetime, timezone
+from xml.etree import ElementTree as ET
+
+assets = Path(os.environ.get("GRUNDSCHULE_ASSET_DIR", "/usr/share/grundschule-2ab"))
+home = Path.home()
+cfg = Path(os.environ.get("XDG_CONFIG_HOME", home / ".config"))
+state = Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")) / "grundschule-2ab"
+backup = state / "backup"
+paths = [
+    "xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml",
+    "xfce4/panel",
+    "xfce4/xfconf/xfce-perchannel-xml/xsettings.xml",
+    "xfce4/xfconf/xfce-perchannel-xml/xfdesktop.xml",
+    "autostart/grundschule-2ab-first-login.desktop",
+]
+def die(msg):
+    raise SystemExit(msg)
+def exists(p):
+    return p.exists() or p.is_symlink()
+def remove(p):
+    if p.is_symlink() or p.is_file(): p.unlink()
+    elif p.is_dir(): shutil.rmtree(p)
+def copy(src,dst):
+    dst.parent.mkdir(parents=True,exist_ok=True)
+    if src.is_symlink(): dst.symlink_to(os.readlink(src))
+    elif src.is_dir(): shutil.copytree(src,dst,symlinks=True)
+    else: shutil.copy2(src,dst)
+def guard():
+    if os.getuid()==0: die("Nicht als root ausführen. runuser -u BENUTZER -- grundschule-2ab-profile apply")
+    for proc in ("xfconfd","xfce4-session","xfce4-panel","xfdesktop"):
+        r=subprocess.run(["pgrep","-u",str(os.getuid()),"-x",proc],stdout=subprocess.DEVNULL)
+        if r.returncode==0: die("Xfce-Sitzung dieses Benutzers zuerst vollständig abmelden.")
+        if r.returncode!=1: die("Prozessprüfung fehlgeschlagen.")
+    if not cfg.is_absolute() or not state.is_absolute(): die("XDG-Pfade müssen absolut sein.")
+def patch_theme(path):
+    if path.exists():
+        tree=ET.parse(path); root=tree.getroot()
+        if root.tag!="channel" or root.get("name")!="xsettings": die("Unerwartete xsettings-Konfiguration")
+    else:
+        root=ET.Element("channel",name="xsettings",version="1.0")
+        tree=ET.ElementTree(root)
+    def setprop(parent,name,typ,value=None):
+        e=next((x for x in parent.findall("property") if x.get("name")==name),None)
+        if e is None: e=ET.SubElement(parent,"property",name=name)
+        e.set("type",typ)
+        if value is not None:e.set("value",value)
+        return e
+    net=setprop(root,"Net","empty")
+    setprop(net,"ThemeName","string","Adwaita")
+    setprop(net,"IconThemeName","string","Adwaita")
+    gtk=setprop(root,"Gtk","empty")
+    setprop(gtk,"FontName","string","DejaVu Sans 10")
+    path.parent.mkdir(parents=True,exist_ok=True)
+    ET.indent(tree);tree.write(path,encoding="UTF-8",xml_declaration=True)
+def restore():
+    manifest=backup/"manifest.json"
+    if not manifest.is_file(): die("Keine vollständige Sicherung gefunden.")
+    data=json.loads(manifest.read_text())
+    if data["config"]!=str(cfg) or set(data["present"])-set(paths): die("Sicherung passt nicht zur Konfiguration.")
+    for rel in paths:
+        if rel in data["present"] and not exists(backup/"files"/rel): die("Sicherung unvollständig: "+rel)
+    for rel in paths:
+        dest=cfg/rel
+        remove(dest)
+        if rel in data["present"]:copy(backup/"files"/rel,dest)
+    shutil.rmtree(backup)
+    print("Vorheriges Desktopprofil wiederhergestellt.")
+def apply():
+    if exists(backup):die("Sicherung vorhanden. Zuerst restore ausführen; bestehende Sicherung bleibt erhalten.")
+    for name in ("xfce4-panel.xml","whiskermenu-1.rc","first-login.desktop","wallpaper.jpg"):
+        if not (assets/name).is_file():die("Benötigte Datei fehlt: "+name)
+    # Reject symlinked destination ancestors: don't unexpectedly affect another profile.
+    for rel in paths:
+        for parent in [cfg,*((cfg/rel).parents)]:
+            if parent.is_symlink():die("Symbolischer Konfigurationspfad wird nicht verändert: "+str(parent))
+        if (cfg/rel).is_symlink():die("Symbolisches Konfigurationsziel wird nicht verändert: "+rel)
+    state.mkdir(parents=True,exist_ok=True,mode=0o700)
+    backup.mkdir(mode=0o700)
+    present=[]
+    try:
+        for rel in paths:
+            src=cfg/rel
+            if exists(src):copy(src,backup/"files"/rel);present.append(rel)
+        (backup/"manifest.json").write_text(json.dumps({"config":str(cfg),"present":present,"created":datetime.now(timezone.utc).isoformat()},indent=2))
+    except BaseException:
+        shutil.rmtree(backup)
+        raise
+    try:
+        panel=cfg/paths[0];remove(panel);copy(assets/"xfce4-panel.xml",panel)
+        paneldir=cfg/paths[1];remove(paneldir);paneldir.mkdir(parents=True)
+        copy(assets/"whiskermenu-1.rc",paneldir/"whiskermenu-1.rc")
+        patch_theme(cfg/paths[2])
+        auto=cfg/paths[4];remove(auto);copy(assets/"first-login.desktop",auto)
+    except BaseException:
+        restore()
+        raise
+    print("GrundSchule-2AB 0.3.0 installiert. Jetzt in Xfce anmelden.")
+    print("Sicherung:",backup)
+if len(sys.argv)!=2 or sys.argv[1] not in ("apply","restore","status"):die("Verwendung: grundschule-2ab-profile apply|restore|status")
+if os.getuid()==0:die("Bitte als normaler Zielbenutzer ausführen, nicht als root.")
+if sys.argv[1]=="status":
+    print("Sicherung vorhanden:",(backup/"manifest.json").is_file());sys.exit(0)
+guard()
+if sys.argv[1]=="apply":apply()
+else:restore()

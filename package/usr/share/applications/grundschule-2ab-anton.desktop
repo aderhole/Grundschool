@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ANTON
+Comment=ANTON Lernplattform im Browser öffnen
+Exec=firefox-esr https://anton.app/de/
+Icon=applications-education
+Terminal=false
+Categories=Education;
